@@ -54,8 +54,8 @@ export const getWompiTransactionStatus = async (transactionId) => {
 // ---------------------------------------------------------------------------
 import crypto from 'node:crypto';
 
-const WOMPI_INTEGRITY_SECRET = process.env.WOMPI_INTEGRITY_SECRET;
-const WOMPI_EVENTS_SECRET = process.env.WOMPI_EVENTS_SECRET;
+const WOMPI_INTEGRITY_SECRET = process.env.INTEGRIDAD_API_KEY;
+const WOMPI_EVENTS_SECRET = process.env.EVENTOS_API_KEY;
 
 /**
  * Enlace de pago para una compra del chat. Dos formas:

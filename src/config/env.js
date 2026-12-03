@@ -18,7 +18,8 @@ export default {
   WOMPI_PUBLIC_KEY: process.env.WOMPI_PUBLIC_KEY,
   WOMPI_PRIVATE_KEY: process.env.WOMPI_PRIVATE_KEY,
   // v4.0 · Compra por WhatsApp, avisos, recordatorios y memoria de la conversación
-  WOMPI_EVENTS_SECRET: process.env.WOMPI_EVENTS_SECRET,           // "Secreto de eventos" de Wompi: valida que el pago lo avisó Wompi
+  EVENTOS_API_KEY: process.env.EVENTOS_API_KEY,           // "Secreto de eventos" de Wompi: valida que el pago lo avisó Wompi
+  INTEGRIDAD_API_KEY: process.env.INTEGRIDAD_API_KEY,     // "Secreto de integridad" de Wompi: valida que el pago lo generó nuestra app
   NOTIFY_NUMBERS: (process.env.NOTIFY_NUMBERS || '573161763710').split(',').map((n) => n.replace(/\D/g, '')).filter(Boolean),
   PLANTILLA_AVISO: process.env.PLANTILLA_AVISO || '',             // plantilla de utilidad aprobada para avisarte (ver docs/COMPRAS-Y-PAGOS.md)
   PLANTILLA_AVISO_IDIOMA: process.env.PLANTILLA_AVISO_IDIOMA || 'es_CO',
