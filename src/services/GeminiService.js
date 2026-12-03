@@ -1,4 +1,5 @@
 import { askAi } from './crmAdapter.js';
+import { historialParaIA } from './memoria.js';
 
 /**
  * IA del chatbot — misma lógica que Mishabella (v2.12).
@@ -20,7 +21,7 @@ import { askAi } from './crmAdapter.js';
  */
 
 /** Texto cuando la IA no está disponible (apagada / sin conocimiento / CRM caído). */
-export const AI_UNAVAILABLE = 'Por ahora no puedo responder preguntas libres 🙈. Elige una opción del menú o escribe *Asesor* y una persona te atiende.';
+export const AI_UNAVAILABLE = 'Mmm, no tengo esa respuesta a la mano 🙈. Te dejo las opciones para ayudarte rápido 👇';
 
 /**
  * @param {string} message  Texto del cliente.
@@ -36,7 +37,8 @@ const geminiService = async (message, to) => {
     return null;
   }
   try {
-    return await askAi(to, text);
+    // v4.0: la IA recibe la memoria de la conversación (coherencia) y la nota de planes y pagos.
+    return await askAi(to, text, { history: historialParaIA(to, text) });
   } catch (error) {
     console.error('[ia] error pidiendo la respuesta al CRM:', error.message);
     return null;

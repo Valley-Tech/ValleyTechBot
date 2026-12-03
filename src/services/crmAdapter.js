@@ -114,10 +114,17 @@ export async function recordSent(to, data, metaResponse) {
  * ai_no_knowledge / ai_not_configured) o si el CRM no respondió: el bot sigue
  * con su menú. No usa Gemini por su cuenta.
  */
-export async function askAi(to, text) {
+export async function askAi(to, text, { history = null } = {}) {
   if (!crmEnabled) return null;
   try {
-    const { data } = await crm.post('/ai/reply', { to, text, phoneNumberId: CRM_PHONE_NUMBER_ID }, { timeout: 45000 });
+    // v4.0: con `history` (memoria de la conversación del bot, con la nota de planes y pagos) el CRM
+    // no usa su propio historial, y se le pide usar todo lo que manda el bot (máx. 40).
+    const body = { to, text, phoneNumberId: CRM_PHONE_NUMBER_ID };
+    if (Array.isArray(history) && history.length) {
+      body.history = history.slice(-40).map((h) => ({ role: h.role, text: String(h.text).slice(0, 4000) }));
+      body.historyLimit = body.history.length;
+    }
+    const { data } = await crm.post('/ai/reply', body, { timeout: 45000 });
     return data?.text ?? null;
   } catch (error) {
     const code = error.response?.data?.error?.code ?? error.response?.data?.code;

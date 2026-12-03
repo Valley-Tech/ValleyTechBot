@@ -2,6 +2,7 @@ import axios from 'axios';
 import config from '../../config/env.js';
 import { CRM_MODE, crmEnabled, canBotReply, recordSent, sendViaCrm } from '../crmAdapter.js';
 import { reportarFalla } from '../reportarFallas.js';
+import { registrarSalida } from '../memoria.js';
 
 /**
  * Reemplazo de sendToWhatsApp: misma firma, mismo uso desde whatsappService.
@@ -17,7 +18,9 @@ const sendToWhatsApp = async (data) => {
   const to = data.to;
 
   if (CRM_MODE === 'gateway' && crmEnabled) {
-    return sendViaCrm(to, data);
+    const r = await sendViaCrm(to, data);
+    if (r && to) registrarSalida(to, data); // v4.0: memoria de la conversación
+    return r;
   }
 
   // Modo espejo ------------------------------------------------------------
@@ -34,7 +37,7 @@ const sendToWhatsApp = async (data) => {
       headers: { Authorization: `Bearer ${config.API_TOKEN}` },
       data,
     });
-    if (to && data.status !== 'read') recordSent(to, data, response.data); // no se espera: no frena al bot
+    if (to && data.status !== 'read') { recordSent(to, data, response.data); registrarSalida(to, data); } // no se espera: no frena al bot
     return response.data;
   } catch (error) {
     console.error('[meta] error enviando:', error.response?.status, JSON.stringify(error.response?.data ?? error.message));

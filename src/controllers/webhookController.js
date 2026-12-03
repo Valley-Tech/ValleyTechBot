@@ -6,6 +6,7 @@ import crypto from "crypto";
 import fs from 'fs';
 import { CRM_MODE, forwardWebhook, toMetaMessage } from '../services/crmAdapter.js';
 import { reportarFalla, entradaDe } from '../services/reportarFallas.js';
+import { eventoWompiValido } from '../services/wompiService.js';
 
 const privateKey = config.PRIVATE_KEY;
 function isRequestSignatureValid(req) {
@@ -29,9 +30,7 @@ function isRequestSignatureValid(req) {
 }
 
 let ventana;
-let datosSorteo = {};
-let datosPedido = {};
-let pedidoStr;
+let datosSorteo = {}; // sorteo heredado (Flow con endpoint)
 class WebhookController {
   /**
    * Webhook de Meta (modo espejo). Se reenvía al CRM ANTES del filtro por
@@ -69,30 +68,9 @@ class WebhookController {
   /** La lógica original de handleIncoming, sin cambios, reutilizada por los dos caminos. */
   async dispatch(message, senderInfo) {
     try {
-      if (message?.type === 'interactive' && message?.interactive.type === 'button_reply') {
-        await messageHandler.handleIncomingMessage(message, senderInfo, datosPedido, pedidoStr);
-      }
-      else if (message?.type === 'interactive' && message?.interactive.type === 'nfm_reply') {
-        await messageHandler.handleIncomingMessage(message, senderInfo, datosPedido, pedidoStr, datosSorteo);
-      }
-      else if (message?.type === 'order') {
-        const order = message.order;
-        const productos = order.product_items;
-
-        // Calcula el total usando reduce
-        const precioTotal = productos.reduce((total, item) => total + (item.item_price * item.quantity),0);
-
-        // Construye el string del pedido
-        const pedido = {};
-        productos.forEach(item => {pedido[item.product_retailer_id] = item.quantity;});
-
-        datosPedido['monto'] = precioTotal;
-        pedidoStr = Object.entries(pedido).map(([key, value]) => `${key}:   ${value}`).join(',\n');
-        await messageHandler.handlePedido(message.from, pedidoStr, datosPedido);
-      }
-      else {
-        await messageHandler.handleIncomingMessage(message, senderInfo);
-      }
+      // v4.0: todo (texto, botones, listas, carrito, comprobantes) entra por el mismo lugar; la compra de
+      // cada cliente vive en su sesión (antes el carrito se guardaba en variables globales compartidas).
+      await messageHandler.handleIncomingMessage(message, senderInfo, null, null, datosSorteo);
     } catch (error) {
       // v3.5.4: sin volcar el objeto completo de axios (trae la clave X-Bot-Key en los headers)
       console.error('Error procesando el mensaje:', error.message, error.response ? JSON.stringify(error.response.data) : '', error.stack?.split('\n').slice(1, 4).join(' | ') ?? '');
@@ -147,14 +125,20 @@ async handleFlow(req, res) {
   async handleEvent(req, res) {
     try {
       const event = req.body;
+      // v4.0: con WOMPI_EVENTS_SECRET se valida que el evento lo firmó Wompi (antes cualquiera podía simular un pago).
+      if (!eventoWompiValido(event)) {
+        console.warn('[wompi] evento con firma inválida: se ignora');
+        return res.status(401).send('Firma inválida');
+      }
+      res.status(200).send('Evento recibido');
       if (event && event.data && event.data.transaction) {
         await messageHandler.handleWompiEvent(event.data.transaction);
       }
-      res.status(200).send('Evento recibido');
+      return;
     } catch (error) {
       console.error("Error procesando evento de Wompi:", error);
       reportarFalla(error, { step: 'evento de pago de Wompi' });
-      res.status(500).send('Error procesando evento');
+      if (!res.headersSent) res.status(500).send('Error procesando evento');
     }
   }
 
