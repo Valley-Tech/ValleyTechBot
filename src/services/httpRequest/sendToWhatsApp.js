@@ -1,6 +1,7 @@
 import axios from 'axios';
 import config from '../../config/env.js';
 import { CRM_MODE, crmEnabled, canBotReply, recordSent, sendViaCrm } from '../crmAdapter.js';
+import { conEscribiendo } from '../escribiendo.js';
 import { reportarFalla } from '../reportarFallas.js';
 import { registrarSalida } from '../memoria.js';
 
@@ -14,7 +15,7 @@ import { registrarSalida } from '../memoria.js';
  * A diferencia del original, un error de Meta se muestra completo en el log
  * (antes solo se hacía console.error(error) y se devolvía undefined).
  */
-const sendToWhatsApp = async (data) => {
+const enviarAhora = async (data) => {
   const to = data.to;
 
   if (CRM_MODE === 'gateway' && crmEnabled) {
@@ -46,5 +47,11 @@ const sendToWhatsApp = async (data) => {
     return undefined;
   }
 };
+
+/**
+ * v4.1: "escribiendo…" con una pausa según el largo de la respuesta (ver services/escribiendo.js).
+ * Los mensajes a un mismo cliente salen en fila; recordatorios, avisos y plantillas, sin pausa.
+ */
+const sendToWhatsApp = (data) => conEscribiendo(data, () => enviarAhora(data));
 
 export default sendToWhatsApp;

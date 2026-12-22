@@ -6,6 +6,7 @@ import crypto from "crypto";
 import fs from 'fs';
 import { CRM_MODE, forwardWebhook, toMetaMessage } from '../services/crmAdapter.js';
 import { reportarFalla, entradaDe } from '../services/reportarFallas.js';
+import { inicioDeTurno } from '../services/escribiendo.js';
 import { eventoWompiValido } from '../services/wompiService.js';
 
 const privateKey = config.PRIVATE_KEY;
@@ -68,6 +69,8 @@ class WebhookController {
   /** La lógica original de handleIncoming, sin cambios, reutilizada por los dos caminos. */
   async dispatch(message, senderInfo) {
     try {
+      // v4.1: el cliente ve "escribiendo…" mientras el bot prepara la respuesta.
+      inicioDeTurno(message?.from, message?.id, message?.type);
       // v4.0: todo (texto, botones, listas, carrito, comprobantes) entra por el mismo lugar; la compra de
       // cada cliente vive en su sesión (antes el carrito se guardaba en variables globales compartidas).
       await messageHandler.handleIncomingMessage(message, senderInfo, null, null, datosSorteo);
